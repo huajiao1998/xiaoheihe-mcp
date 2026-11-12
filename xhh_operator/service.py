@@ -1107,11 +1107,16 @@ class Operator:
             "view_limit": "1",
             "original": "1",
             "words_count": str(len(content)),
+            # 2026-11-13：对照 dsh-xiaoheihe 的发帖表单补上的三个字段。
+            # 缺了它们，小黑盒会回 {"status":"failed","msg":"发布功能暂不可用"}（HTTP 200，不是认证问题）。
+            "schedule_ts": "0",
+            "declaration": "0",
         }
         if selection["topic_ids"]:
             form["topic_ids"] = selection["topic_ids"]
-        if selection["hashtags"]:
-            form["hashtags"] = json.dumps(selection["hashtags"], ensure_ascii=False)
+        form["hashtags"] = (
+            json.dumps(selection["hashtags"], ensure_ascii=False) if selection["hashtags"] else "[]"
+        )
         if postid:
             form.update({"edit": "1", "link_id": postid})
             # 元数据沿用原帖：表单整份覆盖，不写回去就会被默认值顶掉

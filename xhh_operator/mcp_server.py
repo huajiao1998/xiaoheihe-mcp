@@ -408,7 +408,12 @@ def create_server(*, port=8001):
         images: list[str] | None = None,
         dry_run: bool = True,
     ) -> dict:
-        """发表文字或图片评论；dry_run 只预检。评论有限流：一条之后隔十来秒再发，一小时最多 30 条左右。
+        """⚠️ 这是「发表一条新评论」，不是回复。
+        要回复某条已有评论（楼中楼、对方能收到通知）请用 `reply_comment`——
+        2026-10-30 我用这个当回复，两条回复全发歪了，对方根本没收到。
+        本条只用于：在帖子下面发一条独立的评论。
+
+        dry_run 只预检。评论有限流：一条之后隔十来秒再发，一小时最多 30 条左右。
         正文里可以直接写 [cube_狗头]，工具会自动纠正成正确的表情代码（写错会报错并给建议）。"""
         return await call(
             "comment", postId, _normalize_emoticons(content), images=images or [], dry_run=dry_run
@@ -423,7 +428,10 @@ def create_server(*, port=8001):
         rootId: str | None = None,
         dry_run: bool = True,
     ) -> dict:
-        """回复评论：要么传 targetCommentContent 按正文定位（正文重复会拒绝），要么同时传 replyId + rootId 精确指定；dry_run 只预检。
+        """✅ 回别人的评论用这个（楼中楼，对方会收到通知）。
+        要么传 targetCommentContent 按正文定位（正文重复会拒绝），要么同时传 replyId + rootId 精确指定。
+        成功时返回里会有「回复位置：楼 xxx 下的 reply_id xxx」——看到这行才算真的回复上了。
+        dry_run 只预检。
         正文里可以直接写 [cube_狗头]，工具会自动纠正成正确的表情代码（写错会报错并给建议）。"""
         if (replyId is None) != (rootId is None):
             raise ValueError("replyId 和 rootId 要一起给。")

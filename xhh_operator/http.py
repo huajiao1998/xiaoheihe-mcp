@@ -78,6 +78,20 @@ class HeyboxAPI:
             "x_os_type": "Mac",
             **(params or {}),
         }
+        # 2026-11-13：对照 dsh-xiaoheihe 补上网页端要求的三个识别参数。
+        # 缺了 heybox_id / device_id，发帖接口会回 {"status":"failed","msg":"发布功能暂不可用"}。
+        try:
+            _heybox_id = self.client.cookies.get("heybox_id") or ""
+        except Exception:
+            _heybox_id = ""
+        if _heybox_id:
+            query.setdefault("heybox_id", _heybox_id)
+        if not getattr(self, "_device_id", None):
+            import secrets as _secrets
+
+            self._device_id = _secrets.token_hex(16)
+        query.setdefault("device_id", self._device_id)
+        query.setdefault("device_info", "Chrome")
         method = "POST" if form is not None else "GET"
         async with self._lock:
             await asyncio.sleep(max(0, self.interval - (time.monotonic() - self._last_request)))
@@ -85,6 +99,18 @@ class HeyboxAPI:
                 query.update(signed_params(path))
             if extra:
                 query.update(extra(query))
+            # 2026-11-13：评论/发帖接口现在要求 _rnd（RND16），缺它会被回「功能暂不可用」。
+            if path in (
+                "/bbs/app/api/link/post",
+                "/bbs/app/comment/create",
+                "/bbs/app/link/comment/create",
+            ) and "nonce" in query:
+                try:
+                    from .rnd16 import rnd16
+
+                    query["_rnd"] = rnd16(path, int(query.get("_time", 0)), str(query["nonce"]))
+                except Exception:
+                    pass
             self._last_request = time.monotonic()
             try:
                 response = await self.client.request(
@@ -97,6 +123,27 @@ class HeyboxAPI:
                     else "请稍后重试。"
                 )
                 raise OperatorError("连接小黑盒失败。" + suffix, "network", 6) from None
+        import os
+
+        if os.environ.get("XHH_DEBUG"):
+            try:
+                import json as _json
+
+                with open("/tmp/xhh-debug.json", "w") as _f:
+                    _json.dump(
+                        {
+                            "path": path,
+                            "method": method,
+                            "http_status": response.status_code,
+                            "form_keys": sorted(form.keys()) if isinstance(form, dict) else None,
+                            "form": {k: (str(v)[:200]) for k, v in form.items()} if isinstance(form, dict) else None,
+                            "body": response.text[:6000],
+                        },
+                        _f,
+                        ensure_ascii=False,
+                    )
+            except Exception:
+                pass
         if response.status_code in (401, 403):
             raise AuthError()
         if response.status_code == 429:
