@@ -333,8 +333,8 @@ class Operator:
                 who = (item.get("user_a") or {}).get("username") or "?"
                 said = clean_rich_text(item.get("comment_a_text") or "").replace("\n", " ")
                 mine = clean_rich_text(item.get("comment_b_text") or "").replace("\n", " ")
-                # message_type=1 是回复我的某条评论；2 是直接评论我的帖子。
-                action = "回复我的评论" if item.get("message_type") == 1 else "评论我的帖子"
+                # message_type=1 是回复我的某条评论（楼中楼）；2 是直接评论我的帖子。
+                action = "[楼中楼]" if item.get("message_type") == 1 else "[帖子]"
                 parts = [stamp, "%s %s：%s" % (who, action, said[:70] + ("…" if len(said) > 70 else ""))]
                 if mine:
                     parts.append("我原话「%s」" % (mine[:28] + ("…" if len(mine) > 28 else "")))
