@@ -190,6 +190,10 @@ def parser():
     create.add_argument("--dry-run", action="store_true")
     content_options(create, required=False)
     selections_options(create)
+    mbox = sub.add_parser("msg", help="消息中心：谁回了我、谁赞了我")
+    mbox.add_argument("kind", nargs="?", default="reply", choices=("reply", "award", "official"))
+    mbox.add_argument("--limit", type=int, default=20)
+    mbox.add_argument("--offset", type=int, default=0)
     comments = sub.add_parser("comment", help="查看评论、发表评论和回复")
     actions = comments.add_subparsers(dest="action", required=True)
     listing = actions.add_parser("list")
@@ -351,6 +355,10 @@ async def run(args):
                 hashtags=args.hashtag,
                 post_kind=args.kind,
                 base_dir=args.file.parent if args.file else None,
+            )
+        if args.command == "msg":
+            return await operator.messages(
+                kind=args.kind, limit=args.limit, offset=args.offset
             )
         if args.command == "comment":
             if args.action == "list":
